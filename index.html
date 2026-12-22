@@ -37,21 +37,28 @@
     .b-orange{ background: var(--orange); }
     .b-gray  { background: var(--gray); }
     .b-red   { background: var(--red); }
+    .b-dark  { background: #0f5132; border: 2px solid #16a34a; }
     .panel { display: none; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
     .panel.show { display: block; }
     textarea { width: 100%; min-height: 110px; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-size: 16px; margin-bottom: 10px; }
     .timer { text-align: center; font-size: 26px; font-weight: 800; color: var(--red); margin: 8px 0; }
-    .status { text-align: center; font-size: 16px; font-weight: 700; padding: 12px; border-radius: 12px; margin-top: 10px; display: none; }
+    .status { text-align: center; font-size: 16px; font-weight: 700; padding: 12px; border-radius: 12px; margin-top: 10px; margin-bottom: 10px; display: none; }
     .status.ok { display: block; background: #dcfce7; color: #166534; }
     .status.err { display: block; background: #fee2e2; color: #991b1b; }
     .status.info { display: block; background: #e0f2fe; color: #075985; }
-    .logout { width: 100%; background: transparent; border: 1px solid #cbd5e1; color: var(--muted); padding: 10px; border-radius: 12px; font-size: 14px; cursor: pointer; margin-top: 8px; }
+    .logout { width: 100%; background: transparent; border: 1px solid #cbd5e1; color: var(--muted); padding: 10px; border-radius: 12px; font-size: 14px; cursor: pointer; margin-top: 6px; }
+    .divider { border: none; border-top: 1.5px dashed #cbd5e1; margin: 16px 0; }
+    .check-circle { width: 84px; height: 84px; border-radius: 50%; background: #dcfce7; color: var(--green); font-size: 46px; display: flex; align-items: center; justify-content: center; margin: 4px auto 14px; border: 3px solid #86efac; }
+    .report-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 14px; margin: 14px 0 18px; }
+    .report-title { font-size: 16px; font-weight: 800; margin: 0 0 10px; color: #0f172a; }
+    .report-list { margin: 0; padding: 0 20px 0 0; font-size: 16px; line-height: 1.9; color: #1e293b; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
 <div class="app">
 
+  <!-- الشاشة 1: الدخول بالرمز الرقمي -->
   <div id="screenLogin" class="card">
     <h1>📖 بوابة توثيق سير الشهداء</h1>
     <p class="sub">أدخل الرقم المكوّن من <b>4 أرقام</b> الذي أرسله لك المشرف ثم اضغط <b>دخول</b></p>
@@ -81,6 +88,7 @@
     <div id="loginStatus" class="status"></div>
   </div>
 
+  <!-- الشاشة 2: صفحة الشهيد وإرسال البيانات -->
   <div id="screenPortal" class="card hidden">
     <div class="martyr-head">
       <div id="mPhotoWrap" class="martyr-photo">🕊️</div>
@@ -90,7 +98,7 @@
       </div>
     </div>
 
-    <button class="voice-help" onclick="speak('أنت الآن في صفحة الشهيد. اضغط الزر الأخضر لتسجيل صوتك، أو الأزرق لإضافة صورة، أو البرتقالي لإضافة وثيقة، أو الرمادي للكتابة')">🔊 كيف أرسل المعلومات؟ (استمع)</button>
+    <button class="voice-help" onclick="speak('أنت الآن في صفحة الشهيد. اضغط الزر الأخضر لتسجيل صوتك، أو الأزرق لإضافة صورة، أو البرتقالي لإضافة وثيقة، أو الرمادي للكتابة. وعند الانتهاء اضغط زر إنهاء وتأكيد الإرسال في الأسفل')">🔊 كيف أرسل المعلومات؟ (استمع)</button>
 
     <input id="senderInput" class="sender-input" type="text" placeholder="اسمك وصلتك بالشهيد (اختياري، مثلًا: أخوه أحمد)" />
 
@@ -117,7 +125,33 @@
     </div>
 
     <div id="portalStatus" class="status"></div>
+
+    <hr class="divider" />
+    <button id="btnFinish" class="big-btn b-dark" onclick="openSummary()">✅ إنهاء وتأكيد الإرسال</button>
     <button class="logout" onclick="logout()">تغيير الرمز / إدخال شهيد آخر</button>
+  </div>
+
+  <!-- الشاشة 3: تقرير التأكيد المبسط قبل الإغلاق -->
+  <div id="screenSummary" class="card hidden">
+    <div class="check-circle">✓</div>
+    <h1>تم استلام مشاركاتك بنجاح</h1>
+    <p class="sub" id="summaryMartyrName">—</p>
+
+    <div class="report-box">
+      <p class="report-title">📋 ملخص ما تم إرساله:</p>
+      <ul id="reportList" class="report-list"></ul>
+    </div>
+
+    <button class="big-btn b-green" onclick="confirmAndClose()">✓ موافق وإغلاق التطبيق</button>
+    <button class="logout" onclick="backToPortal()">← رجوع لإضافة مشاركة أخرى</button>
+  </div>
+
+  <!-- الشاشة 4: شاشة الإغلاق النهائية -->
+  <div id="screenClosed" class="card hidden" style="text-align:center; padding: 34px 20px;">
+    <div class="check-circle">✓</div>
+    <h1>جزاكم الله خيرًا</h1>
+    <p class="sub" style="font-size:17px;">تم حفظ جميع مشاركاتكم بأمان في أرشيف «كتاب الشهداء».<br>يمكنكم الآن إغلاق هذه الصفحة.</p>
+    <button class="logout" style="margin-top:16px;" onclick="logout()">الدخول لشهيد آخر</button>
   </div>
 
 </div>
@@ -133,6 +167,24 @@
   let recordedBlob = null;
   let recInterval = null;
   let recSeconds = 0;
+
+  // سجل المشاركات المرسلة خلال الجلسة الحالية
+  let sentLog = { audio: 0, photo: 0, doc: [], text: 0 };
+
+  function resetSentLog() {
+    sentLog = { audio: 0, photo: 0, doc: [], text: 0 };
+    updateFinishButton();
+  }
+
+  function totalSentCount() {
+    return sentLog.audio + sentLog.photo + sentLog.doc.length + sentLog.text;
+  }
+
+  function updateFinishButton() {
+    const c = totalSentCount();
+    const btn = document.getElementById('btnFinish');
+    btn.textContent = c > 0 ? `✅ إنهاء وتأكيد الإرسال (${c})` : '✅ إنهاء وتأكيد الإرسال';
+  }
 
   function speak(text) {
     if ('speechSynthesis' in window) {
@@ -160,6 +212,12 @@
     el.textContent = msg;
   }
 
+  function showOnly(screenId) {
+    ['screenLogin', 'screenPortal', 'screenSummary', 'screenClosed'].forEach(id => {
+      document.getElementById(id).classList.toggle('hidden', id !== screenId);
+    });
+  }
+
   async function postApi(payload) {
     const res = await fetch(API_URL, {
       method: 'POST',
@@ -182,6 +240,7 @@
         return;
       }
       currentMartyr = res.martyr;
+      resetSentLog();
       document.getElementById('mName').textContent = currentMartyr.name;
       const metaParts = [];
       if (currentMartyr.deathDate) metaParts.push('تاريخ الاستشهاد: ' + currentMartyr.deathDate);
@@ -195,19 +254,19 @@
         wrap.textContent = '🕊️';
       }
 
-      document.getElementById('screenLogin').classList.add('hidden');
-      document.getElementById('screenPortal').classList.remove('hidden');
       document.getElementById('loginStatus').className = 'status';
+      document.getElementById('portalStatus').className = 'status';
+      showOnly('screenPortal');
     } catch (e) {
       setStatus('loginStatus', 'err', 'تعذّر الاتصال بالإنترنت، حاول مرة أخرى');
     }
   }
 
   function logout() {
-    pin = ''; currentMartyr = null; renderPin();
-    document.getElementById('screenPortal').classList.add('hidden');
-    document.getElementById('screenLogin').classList.remove('hidden');
+    pin = ''; currentMartyr = null; renderPin(); resetSentLog();
     document.getElementById('portalStatus').className = 'status';
+    document.getElementById('loginStatus').className = 'status';
+    showOnly('screenLogin');
   }
 
   function togglePanel(id) {
@@ -266,9 +325,14 @@
       return;
     }
     const ext = (recordedBlob.type || '').includes('mp4') ? 'm4a' : 'webm';
-    await uploadBlob(recordedBlob, `voice.${ext}`, 'تسجيل صوتي');
-    document.getElementById('btnSendAudio').classList.add('hidden');
-    document.getElementById('audioPreview').classList.add('hidden');
+    const ok = await uploadBlob(recordedBlob, `voice.${ext}`, 'تسجيل صوتي');
+    if (ok) {
+      sentLog.audio++;
+      updateFinishButton();
+      document.getElementById('btnSendAudio').classList.add('hidden');
+      document.getElementById('audioPreview').classList.add('hidden');
+      document.getElementById('recTimer').classList.add('hidden');
+    }
   }
 
   function handlePhotoSelected(input) {
@@ -284,7 +348,8 @@
       canvas.height = Math.round(img.height * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(async blob => {
-        await uploadBlob(blob, 'photo.jpg', 'صورة');
+        const ok = await uploadBlob(blob, 'photo.jpg', 'صورة');
+        if (ok) { sentLog.photo++; updateFinishButton(); }
         input.value = '';
       }, 'image/jpeg', 0.82);
     };
@@ -304,7 +369,8 @@
       input.value = '';
       return;
     }
-    await uploadBlob(file, file.name, 'ملف / وثيقة');
+    const ok = await uploadBlob(file, file.name, 'ملف / وثيقة');
+    if (ok) { sentLog.doc.push(file.name); updateFinishButton(); }
     input.value = '';
   }
 
@@ -318,7 +384,9 @@
         sender: document.getElementById('senderInput').value, note
       });
       if (res.ok) {
-        setStatus('portalStatus', 'ok', '✅ تم استلام رسالتك بنجاح، جزاك الله خيرًا');
+        sentLog.text++;
+        updateFinishButton();
+        setStatus('portalStatus', 'ok', '✅ تم استلام رسالتك بنجاح، يمكنك إضافة المزيد أو الضغط على «إنهاء وتأكيد الإرسال»');
         document.getElementById('noteText').value = '';
       } else {
         setStatus('portalStatus', 'err', res.error || 'تعذّر الإرسال');
@@ -339,15 +407,50 @@
             fileName, mimeType: blob.type || 'application/octet-stream',
             fileBase64: base64
           });
-          if (res.ok) setStatus('portalStatus', 'ok', '✅ تم الإرسال والحفظ بنجاح، شكرًا لكم');
-          else setStatus('portalStatus', 'err', res.error || 'تعذّر الحفظ');
+          if (res.ok) {
+            setStatus('portalStatus', 'ok', '✅ تم الإرسال والحفظ بنجاح، يمكنك إضافة المزيد أو الضغط على «إنهاء وتأكيد الإرسال»');
+            resolve(true);
+          } else {
+            setStatus('portalStatus', 'err', res.error || 'تعذّر الحفظ');
+            resolve(false);
+          }
         } catch (e) {
           setStatus('portalStatus', 'err', 'انقطع الاتصال أثناء الرفع، حاول مرة أخرى');
+          resolve(false);
         }
-        resolve();
       };
       reader.readAsDataURL(blob);
     });
+  }
+
+  // === شاشة التقرير المبسط والتأكيد قبل الإغلاق ===
+  function openSummary() {
+    if (totalSentCount() === 0) {
+      setStatus('portalStatus', 'err', 'لم ترسل أي مشاركة بعد؛ أرسل صوتًا أو صورة أو ملفًا أو رسالة نصية أولًا');
+      return;
+    }
+    document.getElementById('summaryMartyrName').textContent = 'الشهيد: ' + (currentMartyr ? currentMartyr.name : '');
+    const items = [];
+    if (sentLog.audio > 0) items.push(`🎙️ مقاطع صوتية: <b>${sentLog.audio}</b>`);
+    if (sentLog.photo > 0) items.push(`🖼️ صور: <b>${sentLog.photo}</b>`);
+    if (sentLog.doc.length > 0) {
+      const names = sentLog.doc.map(n => n.replace(/</g, '&lt;')).join('، ');
+      items.push(`📄 ملفات ووثائق: <b>${sentLog.doc.length}</b> (${names})`);
+    }
+    if (sentLog.text > 0) items.push(`✍️ رسائل نصية: <b>${sentLog.text}</b>`);
+
+    document.getElementById('reportList').innerHTML = items.map(x => `<li>${x}</li>`).join('');
+    showOnly('screenSummary');
+    speak('تم استلام جميع مشاركاتك بنجاح. اضغط زر موافق وإغلاق التطبيق');
+  }
+
+  function backToPortal() {
+    showOnly('screenPortal');
+  }
+
+  function confirmAndClose() {
+    showOnly('screenClosed');
+    try { window.close(); } catch (e) {}
   }
 </script>
 </body>
