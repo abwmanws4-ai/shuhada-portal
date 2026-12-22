@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>بوابة توثيق سير الشهداء</title>
+  <style>
+    :root {
+      --bg: #f4f6f8; --card: #ffffff; --text: #1c2430; --muted: #5b6778;
+      --green: #16803c; --blue: #1d5fd6; --orange: #c96408; --gray: #475569; --red: #c62828;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; padding: 14px; }
+    .app { width: 100%; max-width: 480px; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 20px; box-shadow: 0 6px 24px rgba(0,0,0,.07); margin-bottom: 14px; }
+    h1 { margin: 0 0 8px; font-size: 22px; text-align: center; }
+    .sub { margin: 0 0 16px; font-size: 15px; color: var(--muted); text-align: center; line-height: 1.6; }
+    .voice-help { width: 100%; border: 2px solid #cbd5e1; background: #f8fafc; color: var(--text); border-radius: 14px; padding: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 16px; }
+    .pin-display { display: flex; justify-content: center; gap: 10px; margin: 14px 0 18px; direction: ltr; }
+    .pin-box { width: 56px; height: 64px; border: 2px solid #cbd5e1; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; background: #f8fafc; }
+    .pin-box.filled { border-color: var(--green); background: #ecfdf5; color: var(--green); }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; direction: ltr; }
+    .key { height: 62px; border: none; border-radius: 14px; background: #eef2f6; font-size: 26px; font-weight: 800; color: var(--text); cursor: pointer; }
+    .key:active { transform: scale(.96); background: #dce3ec; }
+    .key.del { background: #fee2e2; color: var(--red); font-size: 20px; }
+    .key.go { background: var(--green); color: #fff; font-size: 20px; }
+    .martyr-head { display: flex; align-items: center; gap: 14px; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 16px; padding: 14px; margin-bottom: 16px; }
+    .martyr-photo { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; background: #dcfce7; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; border: 2px solid #86efac; }
+    .martyr-name { font-size: 19px; font-weight: 800; margin: 0 0 4px; color: #14532d; }
+    .martyr-meta { font-size: 14px; color: #166534; margin: 0; }
+    .sender-input { width: 100%; padding: 13px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-size: 16px; margin-bottom: 14px; }
+    .big-btn { width: 100%; border: none; border-radius: 16px; padding: 18px 16px; color: #fff; font-size: 19px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
+    .big-btn:active { transform: scale(.98); }
+    .b-green { background: var(--green); }
+    .b-blue  { background: var(--blue); }
+    .b-orange{ background: var(--orange); }
+    .b-gray  { background: var(--gray); }
+    .b-red   { background: var(--red); }
+    .panel { display: none; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .panel.show { display: block; }
+    textarea { width: 100%; min-height: 110px; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-size: 16px; margin-bottom: 10px; }
+    .timer { text-align: center; font-size: 26px; font-weight: 800; color: var(--red); margin: 8px 0; }
+    .status { text-align: center; font-size: 16px; font-weight: 700; padding: 12px; border-radius: 12px; margin-top: 10px; display: none; }
+    .status.ok { display: block; background: #dcfce7; color: #166534; }
+    .status.err { display: block; background: #fee2e2; color: #991b1b; }
+    .status.info { display: block; background: #e0f2fe; color: #075985; }
+    .logout { width: 100%; background: transparent; border: 1px solid #cbd5e1; color: var(--muted); padding: 10px; border-radius: 12px; font-size: 14px; cursor: pointer; margin-top: 8px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div id="screenLogin" class="card">
+    <h1>📖 بوابة توثيق سير الشهداء</h1>
+    <p class="sub">أدخل الرقم المكوّن من <b>4 أرقام</b> الذي أرسله لك المشرف ثم اضغط <b>دخول</b></p>
+    <button class="voice-help" onclick="speak('مرحبًا بكم. أدخل الرقم المكون من أربعة أرقام الذي أرسله لك المشرف ثم اضغط زر دخول الأخضر')">🔊 استمع للشرح الصوتي</button>
+
+    <div class="pin-display">
+      <div class="pin-box" id="p0"></div>
+      <div class="pin-box" id="p1"></div>
+      <div class="pin-box" id="p2"></div>
+      <div class="pin-box" id="p3"></div>
+    </div>
+
+    <div class="keypad">
+      <button class="key" onclick="addDigit('1')">1</button>
+      <button class="key" onclick="addDigit('2')">2</button>
+      <button class="key" onclick="addDigit('3')">3</button>
+      <button class="key" onclick="addDigit('4')">4</button>
+      <button class="key" onclick="addDigit('5')">5</button>
+      <button class="key" onclick="addDigit('6')">6</button>
+      <button class="key" onclick="addDigit('7')">7</button>
+      <button class="key" onclick="addDigit('8')">8</button>
+      <button class="key" onclick="addDigit('9')">9</button>
+      <button class="key del" onclick="delDigit()">مسح ⌫</button>
+      <button class="key" onclick="addDigit('0')">0</button>
+      <button class="key go" onclick="doLogin()">دخول ✓</button>
+    </div>
+    <div id="loginStatus" class="status"></div>
+  </div>
+
+  <div id="screenPortal" class="card hidden">
+    <div class="martyr-head">
+      <div id="mPhotoWrap" class="martyr-photo">🕊️</div>
+      <div>
+        <p class="martyr-name" id="mName">—</p>
+        <p class="martyr-meta" id="mMeta">—</p>
+      </div>
+    </div>
+
+    <button class="voice-help" onclick="speak('أنت الآن في صفحة الشهيد. اضغط الزر الأخضر لتسجيل صوتك، أو الأزرق لإضافة صورة، أو البرتقالي لإضافة وثيقة، أو الرمادي للكتابة')">🔊 كيف أرسل المعلومات؟ (استمع)</button>
+
+    <input id="senderInput" class="sender-input" type="text" placeholder="اسمك وصلتك بالشهيد (اختياري، مثلًا: أخوه أحمد)" />
+
+    <button class="big-btn b-green" onclick="togglePanel('panelAudio')">🎙️ سجّل صوتك عن الشهيد</button>
+    <div id="panelAudio" class="panel">
+      <p class="sub" style="margin-bottom:8px;">تحدّث بعفوية عن سيرته، مواقفه، بطولاته، أو وصيته (حتى 8 دقائق)</p>
+      <div id="recTimer" class="timer hidden">00:00</div>
+      <button id="btnStartRec" class="big-btn b-green" onclick="startRecording()">⏺️ ابدأ التسجيل الآن</button>
+      <button id="btnStopRec" class="big-btn b-red hidden" onclick="stopRecording()">⏹️ إيقاف التسجيل</button>
+      <audio id="audioPreview" controls class="hidden" style="width:100%; margin:10px 0;"></audio>
+      <button id="btnSendAudio" class="big-btn b-blue hidden" onclick="sendAudio()">📤 إرسال التسجيل الصوتي</button>
+    </div>
+
+    <button class="big-btn b-blue" onclick="document.getElementById('photoFile').click()">🖼️ أضف صورة (شخصية أو وثيقة)</button>
+    <input id="photoFile" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelected(this)" />
+
+    <button class="big-btn b-orange" onclick="document.getElementById('docFile').click()">📄 أضف ملفًا أو وثيقة (PDF / Word)</button>
+    <input id="docFile" type="file" accept=".pdf,.doc,.docx,.txt,image/*" class="hidden" onchange="handleDocSelected(this)" />
+
+    <button class="big-btn b-gray" onclick="togglePanel('panelText')">✍️ اكتب معلومة أو موقفًا</button>
+    <div id="panelText" class="panel">
+      <textarea id="noteText" placeholder="اكتب هنا أي معلومة عن الشهيد (تاريخ ميلاده، دراسته، مواقفه، أسماء أولاده...)"></textarea>
+      <button class="big-btn b-green" onclick="sendText()">📤 إرسال المعلومة</button>
+    </div>
+
+    <div id="portalStatus" class="status"></div>
+    <button class="logout" onclick="logout()">تغيير الرمز / إدخال شهيد آخر</button>
+  </div>
+
+</div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz1rZRFCl8ZbqNvxttxiQZlyeKxPZG7NYqwOoUecPnKv9kVNyMsTBmd0IHxQh2YXm2D/exec';
+  const MAX_FILE_MB = 25;
+
+  let pin = '';
+  let currentMartyr = null;
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let recordedBlob = null;
+  let recInterval = null;
+  let recSeconds = 0;
+
+  function speak(text) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ar-SA';
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+  }
+
+  function renderPin() {
+    for (let i = 0; i < 4; i++) {
+      const box = document.getElementById('p' + i);
+      box.textContent = pin[i] || '';
+      box.classList.toggle('filled', !!pin[i]);
+    }
+  }
+  function addDigit(d) { if (pin.length < 4) { pin += d; renderPin(); } }
+  function delDigit()  { pin = pin.slice(0, -1); renderPin(); }
+
+  function setStatus(id, type, msg) {
+    const el = document.getElementById(id);
+    el.className = 'status ' + type;
+    el.textContent = msg;
+  }
+
+  async function postApi(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  async function doLogin() {
+    if (pin.length !== 4) {
+      setStatus('loginStatus', 'err', 'أدخل الأرقام الأربعة كاملةً أولًا');
+      return;
+    }
+    setStatus('loginStatus', 'info', 'جارٍ التحقق من الرمز...');
+    try {
+      const res = await postApi({ action: 'lookup', pin });
+      if (!res.ok) {
+        setStatus('loginStatus', 'err', res.error || 'الرمز غير صحيح');
+        return;
+      }
+      currentMartyr = res.martyr;
+      document.getElementById('mName').textContent = currentMartyr.name;
+      const metaParts = [];
+      if (currentMartyr.deathDate) metaParts.push('تاريخ الاستشهاد: ' + currentMartyr.deathDate);
+      if (currentMartyr.front) metaParts.push(currentMartyr.front);
+      document.getElementById('mMeta').textContent = metaParts.join(' · ') || 'ملف الشهيد';
+
+      const wrap = document.getElementById('mPhotoWrap');
+      if (currentMartyr.photoUrl) {
+        wrap.innerHTML = `<img src="${currentMartyr.photoUrl}" class="martyr-photo" alt="صورة الشهيد" />`;
+      } else {
+        wrap.textContent = '🕊️';
+      }
+
+      document.getElementById('screenLogin').classList.add('hidden');
+      document.getElementById('screenPortal').classList.remove('hidden');
+      document.getElementById('loginStatus').className = 'status';
+    } catch (e) {
+      setStatus('loginStatus', 'err', 'تعذّر الاتصال بالإنترنت، حاول مرة أخرى');
+    }
+  }
+
+  function logout() {
+    pin = ''; currentMartyr = null; renderPin();
+    document.getElementById('screenPortal').classList.add('hidden');
+    document.getElementById('screenLogin').classList.remove('hidden');
+    document.getElementById('portalStatus').className = 'status';
+  }
+
+  function togglePanel(id) {
+    document.querySelectorAll('.panel').forEach(p => {
+      if (p.id !== id) p.classList.remove('show');
+    });
+    document.getElementById(id).classList.toggle('show');
+  }
+
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm'
+                     : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        recordedBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+        const preview = document.getElementById('audioPreview');
+        preview.src = URL.createObjectURL(recordedBlob);
+        preview.classList.remove('hidden');
+        document.getElementById('btnSendAudio').classList.remove('hidden');
+      };
+      mediaRecorder.start();
+      recSeconds = 0;
+      document.getElementById('recTimer').classList.remove('hidden');
+      document.getElementById('btnStartRec').classList.add('hidden');
+      document.getElementById('btnStopRec').classList.remove('hidden');
+      document.getElementById('audioPreview').classList.add('hidden');
+      document.getElementById('btnSendAudio').classList.add('hidden');
+      recInterval = setInterval(() => {
+        recSeconds++;
+        const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+        const s = String(recSeconds % 60).padStart(2, '0');
+        document.getElementById('recTimer').textContent = `${m}:${s}`;
+        if (recSeconds >= 480) stopRecording();
+      }, 1000);
+    } catch (e) {
+      setStatus('portalStatus', 'err', 'الرجاء السماح للمتصفح باستخدام الميكروفون ثم المحاولة مرة أخرى');
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    clearInterval(recInterval);
+    document.getElementById('btnStopRec').classList.add('hidden');
+    document.getElementById('btnStartRec').classList.remove('hidden');
+  }
+
+  async function sendAudio() {
+    if (!recordedBlob) return;
+    if (recordedBlob.size > MAX_FILE_MB * 1024 * 1024) {
+      setStatus('portalStatus', 'err', 'حجم الصوت كبير جدًا، سجّل مقطعًا أقصر');
+      return;
+    }
+    const ext = (recordedBlob.type || '').includes('mp4') ? 'm4a' : 'webm';
+    await uploadBlob(recordedBlob, `voice.${ext}`, 'تسجيل صوتي');
+    document.getElementById('btnSendAudio').classList.add('hidden');
+    document.getElementById('audioPreview').classList.add('hidden');
+  }
+
+  function handlePhotoSelected(input) {
+    const file = input.files[0];
+    if (!file) return;
+    setStatus('portalStatus', 'info', 'جارٍ تجهيز الصورة وضغطها...');
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(async blob => {
+        await uploadBlob(blob, 'photo.jpg', 'صورة');
+        input.value = '';
+      }, 'image/jpeg', 0.82);
+    };
+    img.src = URL.createObjectURL(file);
+  }
+
+  async function handleDocSelected(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if ((file.type || '').startsWith('video/')) {
+      setStatus('portalStatus', 'err', 'نعتذر، لا يمكن إرسال الفيديوهات؛ يمكنك إرسال صوت أو صور أو مستندات فقط');
+      input.value = '';
+      return;
+    }
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      setStatus('portalStatus', 'err', `حجم الملف يتجاوز الحد المسموح (${MAX_FILE_MB} ميجابايت)`);
+      input.value = '';
+      return;
+    }
+    await uploadBlob(file, file.name, 'ملف / وثيقة');
+    input.value = '';
+  }
+
+  async function sendText() {
+    const note = document.getElementById('noteText').value.trim();
+    if (!note) { setStatus('portalStatus', 'err', 'اكتب المعلومة أولًا'); return; }
+    setStatus('portalStatus', 'info', 'جارٍ الإرسال...');
+    try {
+      const res = await postApi({
+        action: 'submit', pin, kind: 'نص مكتوب',
+        sender: document.getElementById('senderInput').value, note
+      });
+      if (res.ok) {
+        setStatus('portalStatus', 'ok', '✅ تم استلام رسالتك بنجاح، جزاك الله خيرًا');
+        document.getElementById('noteText').value = '';
+      } else {
+        setStatus('portalStatus', 'err', res.error || 'تعذّر الإرسال');
+      }
+    } catch (e) { setStatus('portalStatus', 'err', 'ضعف في الاتصال، حاول مرة أخرى'); }
+  }
+
+  function uploadBlob(blob, fileName, kind) {
+    return new Promise((resolve) => {
+      setStatus('portalStatus', 'info', 'جارٍ الرفع، يرجى الانتظار قليلًا...');
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        try {
+          const base64 = reader.result.split(',')[1];
+          const res = await postApi({
+            action: 'submit', pin, kind,
+            sender: document.getElementById('senderInput').value,
+            fileName, mimeType: blob.type || 'application/octet-stream',
+            fileBase64: base64
+          });
+          if (res.ok) setStatus('portalStatus', 'ok', '✅ تم الإرسال والحفظ بنجاح، شكرًا لكم');
+          else setStatus('portalStatus', 'err', res.error || 'تعذّر الحفظ');
+        } catch (e) {
+          setStatus('portalStatus', 'err', 'انقطع الاتصال أثناء الرفع، حاول مرة أخرى');
+        }
+        resolve();
+      };
+      reader.readAsDataURL(blob);
+    });
+  }
+</script>
+</body>
+</html>
